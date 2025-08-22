@@ -164,11 +164,26 @@ function extractLinksAndTitle(html, baseUrl) {
   const $ = cheerio.load(html);
   const title = ($('title').first().text() || '').trim() || null;
   const links = [];
+  // Anchor tags
   $('a[href]').each((_, el) => {
     const href = $(el).attr('href');
     const normalized = normalizeUrl(href, baseUrl);
     if (normalized) links.push(normalized);
   });
+  // Media sources
+  $('audio[src], source[src]').each((_, el) => {
+    const src = $(el).attr('src');
+    const normalized = normalizeUrl(src, baseUrl);
+    if (normalized) links.push(normalized);
+  });
+  // Fallback: scan raw HTML for URL-like .mp3 references (including in scripts)
+  const mp3Pattern = /(https?:\/\/[^\s"'<>]+?\.mp3(?:\?[^\s"'<>]*)?)|((?:\.\.?\/|\/)?[^\s"'<>]*?\.mp3(?:\?[^\s"'<>]*)?)/gi;
+  let m;
+  while ((m = mp3Pattern.exec(html)) !== null) {
+    const raw = m[1] || m[2];
+    const normalized = normalizeUrl(raw, baseUrl);
+    if (normalized) links.push(normalized);
+  }
   return { title, links };
 }
 
